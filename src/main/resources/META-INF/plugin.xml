@@ -1,0 +1,45 @@
+<idea-plugin>
+  <id>io.github.aaronheno.plistviewer</id>
+  <name>Plist, Provisioning Profile &amp; IPA Viewer</name>
+  <vendor>Aaronheno</vendor>
+  <description><![CDATA[
+    <p>Read-only viewer for the property lists, provisioning profiles and app archives that Apple's build tools
+    (Xcode) produce for iOS and macOS apps. Works in any JetBrains IDE.</p>
+    <ul>
+      <li><b>Binary property lists</b> (<code>bplist00</code> in <code>.plist</code>, <code>.strings</code>,
+      <code>.stringsdict</code>, <code>.entitlements</code> or <code>.xcprivacy</code> files): open as a tree of keys,
+      values and types instead of unreadable bytes, with an XML tab showing the same data as XML plist text. Every
+      binary type is read: dictionaries, arrays, sets, strings (ASCII and UTF-16), integers up to 128 bits, reals,
+      dates, data, booleans and UIDs.</li>
+      <li><b>XML property lists</b> (<code>.plist</code>): the normal text editor stays as it is, and a second
+      <i>Plist Tree</i> tab shows the parsed tree. Other plugins that handle <code>.plist</code> files keep working.</li>
+      <li><b>Provisioning profiles</b> (<code>.mobileprovision</code>, <code>.provisionprofile</code>): name, app ID,
+      team, profile type (development, ad hoc, App Store, enterprise or Developer ID, derived from the device list,
+      <code>ProvisionsAllDevices</code> and <code>get-task-allow</code>), platform, creation and expiry dates with a
+      warning when expired or under 30 days left, entitlements, the device list with a count, and each developer
+      certificate with its subject, expiry, SHA-1 and SHA-256 fingerprints.</li>
+      <li><b>App archives</b> (<code>.ipa</code>): bundle ID, version, build, minimum OS and device families from the
+      app's Info.plist, the embedded provisioning profile in the same view, the frameworks with their sizes and the
+      largest files. The archive is read from its zip directory; nothing is unpacked to disk.</li>
+      <li>Damaged or truncated files show what could be read and where reading stopped.</li>
+    </ul>
+    <p>Not supported: editing or saving; verifying the profile's signature (the profile is shown as stored, not
+    checked); entitlements read from an app's code signature; old-style text (OpenStep) property lists; comparing two
+    files. Property lists and profiles larger than 32 MB and 16 MB are not opened; XML text is cut at 2,000,000
+    characters; <code>.ipa</code> listings stop at 200,000 entries.</p>
+    <p>This plugin is not made or endorsed by Apple.</p>
+  ]]></description>
+  <change-notes><![CDATA[
+    <p>0.1.0: first release. Read-only views for binary and XML property lists, provisioning profiles and .ipa
+    archives.</p>
+  ]]></change-notes>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <fileType name="Provisioning Profile" implementationClass="io.github.aaronheno.plistviewer.AppleFileType"
+              fieldName="PROFILE" extensions="mobileprovision;provisionprofile"/>
+    <fileType name="IPA App Archive" implementationClass="io.github.aaronheno.plistviewer.AppleFileType"
+              fieldName="IPA" extensions="ipa"/>
+    <fileEditorProvider implementation="io.github.aaronheno.plistviewer.ViewerProvider"/>
+    <fileEditorProvider implementation="io.github.aaronheno.plistviewer.PlistTabProvider"/>
+  </extensions>
+</idea-plugin>
