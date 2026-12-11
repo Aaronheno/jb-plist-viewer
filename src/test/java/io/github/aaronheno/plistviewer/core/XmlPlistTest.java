@@ -106,5 +106,27 @@ public class XmlPlistTest {
     assertTrue(s.endsWith("<!-- cut at 300 characters -->\n"));
     assertTrue(s.length() < 400);
     assertEquals("<string>&lt;&amp;&gt;</string>", XmlPlist.write("<&>", 1000).lines().toList().get(3));
+    String last = XmlPlist.write(List.of("a", "x".repeat(5000)), 300); // the oversized value is the last one
+    assertTrue(last.endsWith("<!-- cut at 300 characters -->\n"));
+    assertTrue(last.length() < 400);
+  }
+
+  @Test
+  public void carriageReturnsSurviveTheXmlText() {
+    // an editor document refuses a raw \r, and an XML parser would turn one into \n
+    String s = XmlPlist.write(Map.of("k\r", "a\r\nb"), 1000);
+    assertFalse(s.contains("\r"));
+    assertEquals(Map.of("k\r", "a\r\nb"), Plist.parse(s.getBytes(StandardCharsets.UTF_8)).root());
+    Object dangling = xml(plist("<dict><key>a&#13;b</key></dict>")).root();
+    assertFalse(XmlPlist.write(dangling, 1000).contains("\r"));
+  }
+
+  @Test
+  public void nanAndInfinitySpelledTheWaysPlistWritersUse() {
+    assertTrue(Double.isNaN((Double) xml(plist("<real>nan</real>")).root()));
+    assertEquals(Double.POSITIVE_INFINITY, xml(plist("<real>inf</real>")).root());
+    assertEquals(Double.NEGATIVE_INFINITY, xml(plist("<real>-inf</real>")).root());
+    assertEquals(Double.POSITIVE_INFINITY, xml(plist("<real>+infinity</real>")).root());
+    assertEquals(Double.NEGATIVE_INFINITY, xml(plist("<real>-Infinity</real>")).root());
   }
 }

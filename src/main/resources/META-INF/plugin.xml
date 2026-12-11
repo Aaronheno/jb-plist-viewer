@@ -21,7 +21,7 @@
       <li><b>App archives</b> (<code>.ipa</code>): bundle ID, version, build, minimum OS and device families from the
       app's Info.plist, the embedded provisioning profile in the same view, the frameworks with their sizes and the
       largest files. The archive is read from its zip directory; nothing is unpacked to disk.</li>
-      <li>Damaged or truncated files show what could be read and where reading stopped.</li>
+      <li>Damaged files show what could be read and where reading stopped; a truncated binary plist or archive shows why it could not be read.</li>
     </ul>
     <p>Not supported: editing or saving; verifying the profile's signature (the profile is shown as stored, not
     checked); entitlements read from an app's code signature; old-style text (OpenStep) property lists; comparing two

@@ -182,6 +182,24 @@ public class BinaryPlistTest {
   }
 
   @Test
+  public void hugeDeclaredCountsAreNotAllocatedUpFront() {
+    // 50 nested arrays, each claiming 600,000 references that overlap the bytes after it; all are open at once
+    int depth = 50, n = 600_000;
+    byte[][] objs = new byte[depth + 2][];
+    for (int i = 0; i < depth; i++) objs[i] = new byte[] {(byte) 0xAF, 0x12, (byte) (n >> 24), (byte) (n >> 16), (byte) (n >> 8), (byte) n, (byte) (i + 1)};
+    objs[depth] = h("09");
+    objs[depth + 1] = new byte[n + 400];
+    Arrays.fill(objs[depth + 1], (byte) depth); // every further reference is to the boolean
+    byte[] file = bplist(0, 1, 4, objs);
+    com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+    long before = mx.getCurrentThreadAllocatedBytes();
+    Plist.Result r = BinaryPlist.parse(file);
+    long used = mx.getCurrentThreadAllocatedBytes() - before;
+    assertTrue(r.values() > Plist.MAX_VALUES); // decoding ran down all 50 levels and up to the value cap
+    assertTrue(used / 1_000_000 + " MB allocated", used < 40_000_000);
+  }
+
+  @Test
   public void cycleIsCaught() {
     Plist.Result r = BinaryPlist.parse(bplist(0, 1, 1, h("A1 00")));
     assertTrue(((Plist.Bad) list(r).get(0)).message().contains("contains itself"));

@@ -6,7 +6,7 @@ A plugin for JetBrains IDEs that opens the property lists, provisioning profiles
 - XML property lists (`.plist`): the normal text editor stays as it is, and a second **Plist Tree** tab shows the parsed tree. Other plugins that handle `.plist` files keep working.
 - Provisioning profiles (`.mobileprovision`, `.provisionprofile`): name, app ID, team, profile type (development, ad hoc, App Store, enterprise or Developer ID), platform, creation and expiry dates with a warning when expired or under 30 days left, entitlements, the device list with a count, and each developer certificate with its subject, expiry, SHA-1 and SHA-256 fingerprints.
 - App archives (`.ipa`): bundle ID, version, build, minimum OS and device families from the app's Info.plist, the embedded provisioning profile in the same view, the frameworks with their sizes and the largest files. The archive is read from its zip directory; nothing is unpacked to disk.
-- Damaged or truncated files show what could be read and where reading stopped.
+- Damaged files show what could be read and where reading stopped; a truncated binary plist or archive shows why it could not be read.
 
 ## What it does not do
 

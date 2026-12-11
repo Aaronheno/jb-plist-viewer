@@ -1,7 +1,6 @@
 package io.github.aaronheno.plistviewer;
 
 import com.intellij.openapi.Disposable;
-import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.editor.EditorFactory;
@@ -92,7 +91,11 @@ final class Viewer extends JPanel {
         return new Loaded(kind, file.getLength(), null, "", null, null, "the file is " + StringUtil.formatFileSize(file.getLength())
             + "; this viewer reads files up to " + StringUtil.formatFileSize(cap));
       }
-      byte[] bytes = ReadAction.compute(file::contentsToByteArray);
+      byte[] bytes;
+      // not contentsToByteArray: the IDE refuses that above its own content limit (20 MB by default)
+      try (InputStream in = file.getInputStream()) {
+        bytes = in.readNBytes((int) cap); // keeps the cap even if the file grew after its length was read
+      }
       return kind == Kind.PROFILE ? profile(bytes) : plist(bytes);
     } catch (IOException | RuntimeException e) {
       return new Loaded(kind, file.getLength(), null, "", null, null, "cannot read the file: " + e.getMessage());
@@ -203,7 +206,7 @@ final class Viewer extends JPanel {
         "Minimum OS", a.minOs(),
         "Device families", a.deviceFamilies(),
         "Archive", String.format("%,d entries, %s compressed, %s uncompressed", a.entries(), StringUtil.formatFileSize(Math.max(0, a.archiveSize())),
-            StringUtil.formatFileSize(a.totalSize()))));
+            size(a.totalSize())))); // size(): sums of hostile zip64 sizes can overflow, and formatFileSize throws on negatives
     if (a.profile() != null) {
       Viewer inner = new Viewer(project, new Loaded(Kind.PROFILE, 0, a.profile().plist(), l.xml(), a.profile(), null, null), parent);
       tabs.addTab("Provisioning Profile", inner);
@@ -211,7 +214,7 @@ final class Viewer extends JPanel {
     } else {
       tabs.addTab("Provisioning Profile", center("No embedded.mobileprovision in the app (normal for App Store downloads)"));
     }
-    List<Object[]> fw = a.frameworks().stream().map(i -> new Object[] {i.name(), StringUtil.formatFileSize(i.size())}).toList();
+    List<Object[]> fw = a.frameworks().stream().map(i -> new Object[] {i.name(), size(i.size())}).toList();
     tabs.addTab("Frameworks (" + fw.size() + ")", table(new String[] {"Framework or library", "Uncompressed size"}, fw));
     List<Object[]> big = a.largest().stream().map(i -> new Object[] {Plist.oneLine(i.name()), size(i.size()), size(i.compressed())}).toList();
     tabs.addTab("Largest Files", table(new String[] {"Path", "Uncompressed", "Compressed"}, big));

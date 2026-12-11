@@ -153,7 +153,7 @@ public final class BinaryPlist {
       }
       case 0xA, 0xB, 0xC -> {
         int[] c = count(lo, off, refSize);
-        List<Object> items = new ArrayList<>(c[0]);
+        List<Object> items = new ArrayList<>(); // not sized from the count: nested arrays can each claim millions of items at once
         for (int k = 0; k < c[0] && values <= Plist.MAX_VALUES; k++) items.add(object(uint(c[1] + k * refSize, refSize), depth + 1));
         return marker >> 4 == 0xA ? items : new Plist.PSet(items);
       }

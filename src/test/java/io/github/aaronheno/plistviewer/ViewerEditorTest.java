@@ -136,6 +136,75 @@ public class ViewerEditorTest extends BasePlatformTestCase {
     }
   }
 
+  public void testCarriageReturnInAStringStillShows() throws Exception {
+    // plistlib.dumps({'s': 'x\r\ny'}, fmt=plistlib.FMT_BINARY)
+    byte[] b = java.util.HexFormat.of().parseHex("62706c6973743030d10102517354780d0a79080b0d0000000000000101000000000000000300000000000000000000000000000012");
+    Disposable lifetime = Disposer.newDisposable();
+    try {
+      Viewer v = open(create("cr.plist", b), new ViewerProvider(), lifetime);
+      assertEquals(java.util.Map.of("s", "x\r\ny"), v.loaded.plist().root());
+    } finally {
+      Disposer.dispose(lifetime);
+    }
+  }
+
+  public void testPlistOverTheIdeContentLimitOpens() throws Exception {
+    // a 21 MB binary plist: one boolean, the rest unused padding; the viewer promises files up to 32 MB
+    int len = 21 << 20, obj = len - 32 - 5;
+    byte[] b = new byte[len];
+    System.arraycopy("bplist00".getBytes(), 0, b, 0, 8);
+    b[obj] = 0x09;
+    java.nio.ByteBuffer.wrap(b, obj + 1, 4).putInt(obj);
+    java.nio.ByteBuffer.wrap(b, len - 26, 26).put((byte) 4).put((byte) 1).putLong(1).putLong(0).putLong(obj + 1);
+    Path p = Files.createTempFile("big", ".plist");
+    try {
+      Files.write(p, b);
+      VirtualFile f = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(p);
+      Viewer.Loaded l = Viewer.load(f);
+      assertNull(l.error(), l.error());
+      assertEquals(Boolean.TRUE, l.plist().root());
+    } finally {
+      Files.delete(p);
+    }
+  }
+
+  public void testIpaClaimingHugeSizesStillShows() throws Exception {
+    Path p = Files.createTempFile("huge", ".ipa");
+    Disposable lifetime = Disposer.newDisposable();
+    try {
+      Files.write(p, zipClaimingHugeSizes("a", "b"));
+      Viewer.Loaded l = Viewer.ipa(p);
+      assertTrue(l.ipa().problems().toString(), l.ipa().problems().get(0).contains("not an app archive")); // the zip itself was read
+      new Viewer(getProject(), l, lifetime);
+    } finally {
+      Disposer.dispose(lifetime);
+      Files.delete(p);
+    }
+  }
+
+  /** A zip of empty entries that each declare 0x7000... uncompressed bytes in a zip64 field, so their sum overflows. */
+  private static byte[] zipClaimingHugeSizes(String... names) {
+    java.nio.ByteBuffer z = java.nio.ByteBuffer.allocate(4096).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    int[] loc = new int[names.length];
+    for (int i = 0; i < names.length; i++) {
+      byte[] n = names[i].getBytes();
+      loc[i] = z.position();
+      z.putInt(0x04034b50).putShort((short) 45).putShort((short) 0).putShort((short) 0).putInt(0).putInt(0).putInt(0).putInt(0)
+          .putShort((short) n.length).putShort((short) 0).put(n);
+    }
+    int cen = z.position();
+    for (int i = 0; i < names.length; i++) {
+      byte[] n = names[i].getBytes();
+      z.putInt(0x02014b50).putShort((short) 45).putShort((short) 45).putShort((short) 0).putShort((short) 0).putInt(0).putInt(0)
+          .putInt(0).putInt(0xFFFFFFFF).putShort((short) n.length).putShort((short) 12).putShort((short) 0).putShort((short) 0)
+          .putShort((short) 0).putInt(0).putInt(loc[i]).put(n).putShort((short) 1).putShort((short) 8).putLong(0x7000_0000_0000_0000L);
+    }
+    int cenSize = z.position() - cen;
+    z.putInt(0x06054b50).putShort((short) 0).putShort((short) 0).putShort((short) names.length).putShort((short) names.length)
+        .putInt(cenSize).putInt(cen).putShort((short) 0);
+    return Arrays.copyOf(z.array(), z.position());
+  }
+
   /** Lays the viewer out at 1100x700 and paints it to store/renders/*.png for a visual check of the layout. */
   public void testRendersViewer() throws Exception {
     Path out = Path.of("store", "renders").toAbsolutePath();

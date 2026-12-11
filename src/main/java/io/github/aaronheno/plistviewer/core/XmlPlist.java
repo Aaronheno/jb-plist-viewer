@@ -122,7 +122,7 @@ public final class XmlPlist {
             BigInteger n = t.startsWith("0x") ? new BigInteger(t.substring(2), 16) : new BigInteger(t);
             yield n.bitLength() < 64 ? (Object) n.longValue() : n;
           }
-          case "real" -> Double.parseDouble(e.getTextContent().trim());
+          case "real" -> real(e.getTextContent().trim());
           case "true" -> Boolean.TRUE;
           case "false" -> Boolean.FALSE;
           case "date" -> Instant.parse(e.getTextContent().trim());
@@ -151,6 +151,7 @@ public final class XmlPlist {
     try {
       write(root, sb, 0, maxChars);
       sb.append("</plist>\n");
+      if (sb.length() > maxChars) throw new Full(); // the last value alone can pass the limit
     } catch (Full e) {
       sb.setLength(maxChars);
       sb.append("\n<!-- cut at ").append(String.format("%,d", maxChars)).append(" characters -->\n");
@@ -191,11 +192,22 @@ public final class XmlPlist {
     } else if (v instanceof Plist.Uid u) {
       sb.append(in).append("<dict><key>CF$UID</key><integer>").append(u.value()).append("</integer></dict>\n");
     } else {
-      sb.append(in).append("<!-- ").append(Plist.display(v).replace("--", "- -")).append(" -->\n");
+      sb.append(in).append("<!-- ").append(Plist.oneLine(Plist.display(v)).replace("--", "- -")).append(" -->\n");
     }
   }
 
+  /** \r as a character reference: an XML parser turns a raw one into \n, and the IDE's documents refuse it. */
   static String escape(String s) {
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\r", "&#13;");
+  }
+
+  /** Real text, including nan, inf and infinity in any case and sign (Python's plistlib writes nan, inf and -inf). */
+  static double real(String t) {
+    return switch (t.toLowerCase(java.util.Locale.ROOT)) {
+      case "nan" -> Double.NaN;
+      case "inf", "+inf", "infinity", "+infinity" -> Double.POSITIVE_INFINITY;
+      case "-inf", "-infinity" -> Double.NEGATIVE_INFINITY;
+      default -> Double.parseDouble(t);
+    };
   }
 }
