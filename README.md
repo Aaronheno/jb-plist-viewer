@@ -17,7 +17,7 @@ A plugin for JetBrains IDEs that opens the property lists, provisioning profiles
 
 ## Install
 
-From the JetBrains Marketplace once the plugin is listed. Until then, build the zip (below) and use **Settings | Plugins | gear icon | Install Plugin from Disk** with the file from `build/distributions`.
+In the IDE: **Settings | Plugins | Marketplace**, search for "Plist, Provisioning Profile & IPA Viewer" and press Install. The plugin's page is on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37275-plist-provisioning-profile--ipa-viewer). To use your own build instead, build the zip (below) and use **Settings | Plugins | gear icon | Install Plugin from Disk** with the file from `build/distributions`.
 
 ## Build
 
